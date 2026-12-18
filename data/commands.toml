@@ -1,0 +1,1843 @@
+# Linux Command Trainer data.
+#
+# Every [[command]] belongs to one [[scenario]]. `sample` says where the sample
+# output came from:
+#   "sandbox" = the example was run in an Ubuntu 24.04 sandbox on 2026-12-18 and
+#               this is its real output (lines about the sandbox itself trimmed);
+#   "man"     = the command can't run in the sandbox (no systemd, no outbound
+#               ICMP, no login records), so the output follows the format shown
+#               in the command's man page.
+# `danger` is safe, careful or destructive; careful and destructive need a `warning`.
+# `answers` are extra spellings the quiz accepts when you type the command.
+# Flag descriptions are paraphrased from the man page linked in `docs`.
+
+# ───────────────────────────── scenarios ─────────────────────────────
+
+[[scenario]]
+id = "disk"
+title = "Disk is full"
+glyph = "▤"
+blurb = "Find what is eating space, then free it without breaking anything."
+
+[[scenario]]
+id = "cpu"
+title = "Something is eating CPU"
+glyph = "◔"
+blurb = "Spot the runaway process, check load and memory, and calm it down."
+
+[[scenario]]
+id = "who"
+title = "Who is logged in?"
+glyph = "☺"
+blurb = "See who is on the box right now, who was here before, and who you are."
+
+[[scenario]]
+id = "service"
+title = "Is the service running?"
+glyph = "⏻"
+blurb = "Ask systemd what a service is doing, restart it and make it start on boot."
+
+[[scenario]]
+id = "network"
+title = "Network not working"
+glyph = "⇄"
+blurb = "Work up the stack: interface, route, reachability, DNS, ports, HTTP."
+
+[[scenario]]
+id = "find"
+title = "Find that file"
+glyph = "⌕"
+blurb = "Locate files by name, age or contents, and work out what a file really is."
+
+[[scenario]]
+id = "perms"
+title = "Permissions denied"
+glyph = "⚿"
+blurb = "Read the permission bits, then fix owner and mode the right way."
+
+[[scenario]]
+id = "logs"
+title = "Read the logs"
+glyph = "≣"
+blurb = "Follow live logs, page through old ones and grep inside rotated archives."
+
+[[scenario]]
+id = "users"
+title = "Users and groups"
+glyph = "⚇"
+blurb = "Create accounts, add people to groups, lock and remove users."
+
+[[scenario]]
+id = "packages"
+title = "Packages"
+glyph = "⬡"
+blurb = "Refresh, search, install, upgrade and remove software with apt and dpkg."
+
+[[scenario]]
+id = "archives"
+title = "Archives and transfer"
+glyph = "⇲"
+blurb = "Pack, unpack, compress and copy files between machines."
+
+[[scenario]]
+id = "ssh"
+title = "SSH"
+glyph = "⌁"
+blurb = "Keys, logins, tunnels and a config check before you restart sshd."
+
+# ───────────────────────────── Disk is full ─────────────────────────────
+
+[[command]]
+id = "df"
+scenario = "disk"
+name = "df"
+summary = "Shows how much space is used and free on each mounted file system."
+task = "shows how full each mounted file system is"
+example = "df -h /"
+answers = ["df -h", "df"]
+sample = "sandbox"
+output = '''
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda        252G   13G   60G  18% /'''
+flags = [
+  { f = "-h", d = "human-readable sizes (K, M, G) in powers of 1024" },
+  { f = "-T", d = "add a column with the file system type" },
+  { f = "-i", d = "show inode usage instead of blocks: a disk can be 'full' of tiny files" },
+  { f = "-x TYPE", d = "leave out file systems of TYPE, e.g. -x tmpfs" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/df.1.html"
+
+[[command]]
+id = "du"
+scenario = "disk"
+name = "du"
+summary = "Totals the space used by files and folders you name."
+task = "prints the total size of specific folders"
+example = "du -sh backups projects logs"
+answers = ["du -sh", "du -s -h"]
+sample = "sandbox"
+output = '''
+121M	backups
+3.1M	projects
+12K	logs'''
+flags = [
+  { f = "-s", d = "summarize: one total per argument instead of every subfolder" },
+  { f = "-h", d = "human-readable sizes" },
+  { f = "-c", d = "add a grand total line" },
+  { f = "-x", d = "stay on one file system" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/du.1.html"
+
+[[command]]
+id = "du-sort"
+scenario = "disk"
+name = "du | sort"
+summary = "Lists each folder one level down with its size, smallest to largest, so the biggest culprit ends up at the bottom."
+task = "shows disk usage per folder, sorted by size"
+example = "du -h --max-depth=1 . | sort -h"
+answers = ["du -h --max-depth=1 | sort -h", "du -h -d 1 | sort -h", "du -h -d1 | sort -h", "du -sh * | sort -h", "du -sh -- * | sort -h"]
+sample = "sandbox"
+output = '''
+12K	./logs
+3.1M	./projects
+121M	./backups
+124M	.'''
+flags = [
+  { f = "du --max-depth=N", d = "only print totals N levels below the starting folder (-d N for short)" },
+  { f = "sort -h", d = "compare human-readable numbers, so 3.1M sorts below 121M" },
+  { f = "sort -r", d = "reverse the order to put the biggest first" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/du.1.html"
+
+[[command]]
+id = "lsblk"
+scenario = "disk"
+name = "lsblk"
+summary = "Lists block devices (disks and partitions) as a tree with their sizes and mount points, handy for spotting a disk that isn't mounted."
+task = "lists disks and partitions with their mount points"
+example = "lsblk"
+sample = "sandbox"
+output = '''
+NAME  MAJ:MIN RM   SIZE RO TYPE MOUNTPOINTS
+vda   254:0    0   256G  0 disk /
+vdb   254:16   0   9.9M  1 disk /opt/rclone
+vdc   254:32   0 340.8M  1 disk /opt/claude-code'''
+flags = [
+  { f = "-f", d = "show file system type, label, UUID and free space" },
+  { f = "-o COLS", d = "choose columns, e.g. -o NAME,SIZE,FSTYPE,MOUNTPOINTS" },
+  { f = "-d", d = "whole disks only, no partitions" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man8/lsblk.8.html"
+
+[[command]]
+id = "find-big"
+scenario = "disk"
+name = "find -size"
+summary = "Hunts down individual files above a size, without wandering into other mounted disks."
+task = "finds files bigger than 100 MB on one file system"
+example = "find / -xdev -type f -size +100M"
+answers = ["find / -xdev -size +100M", "find . -type f -size +100M", "find / -type f -size +100m -xdev"]
+sample = "sandbox"
+output = '''
+/root/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/librustc_driver-a39fc8bf9e61dbb9.so
+/usr/lib/jvm/java-21-openjdk-amd64/lib/modules
+/usr/lib/llvm-18/lib/libLLVM.so.1
+/home/claude/backups/db-dump.sql'''
+flags = [
+  { f = "-xdev", d = "don't descend into other file systems" },
+  { f = "-type f", d = "regular files only" },
+  { f = "-size +100M", d = "larger than 100 MiB (+ means more than, - means less than)" },
+  { f = "-exec ls -lh {} +", d = "run ls on the results to see their sizes" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/find.1.html"
+
+[[command]]
+id = "journal-disk"
+scenario = "disk"
+name = "journalctl --disk-usage"
+summary = "Reports how much disk the systemd journal takes up. Logs are a classic hidden space hog."
+task = "reports how much space the systemd journal uses"
+example = "journalctl --disk-usage"
+sample = "sandbox"
+output = '''
+No journal files were found.
+Archived and active journals take up 0B in the file system.'''
+flags = [
+  { f = "--disk-usage", d = "sum of all active and archived journal files" },
+  { f = "--vacuum-size=SIZE", d = "delete archived journals until they fit under SIZE" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/journalctl.1.html"
+
+[[command]]
+id = "journal-vacuum"
+scenario = "disk"
+name = "journalctl --vacuum-size"
+summary = "Deletes the oldest archived journal files until the archive is below the size you give."
+task = "shrinks the systemd journal by deleting old archived logs"
+example = "sudo journalctl --vacuum-size=500M"
+answers = ["journalctl --vacuum-size=500m", "journalctl --vacuum-time=2weeks"]
+sample = "man"
+output = '''
+Vacuuming done, freed 1.2G of archived journals from /var/log/journal/3f2a9c4e.'''
+flags = [
+  { f = "--vacuum-size=SIZE", d = "remove oldest archived files until under SIZE (K, M, G, T, base 1024)" },
+  { f = "--vacuum-time=SPAN", d = "remove archived files older than SPAN, e.g. 2weeks" },
+  { f = "--vacuum-files=N", d = "keep at most N archived files" },
+]
+danger = "destructive"
+warning = "Old log entries are gone for good. Only archived files are removed, so --disk-usage may not drop as far as you expect."
+docs = "https://man7.org/linux/man-pages/man1/journalctl.1.html"
+
+# ───────────────────────────── Something is eating CPU ─────────────────────────────
+
+[[command]]
+id = "top"
+scenario = "cpu"
+name = "top"
+summary = "Live, refreshing view of processes sorted by CPU, with load average and memory in the header."
+task = "shows a live, refreshing list of processes by CPU use"
+example = "top -b -n 1 | head -12"
+answers = ["top"]
+sample = "sandbox"
+output = '''
+top - 21:38:30 up 7 min,  0 user,  load average: 0.07, 0.02, 0.00
+Tasks:  73 total,   2 running,  71 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 21.1 us, 26.3 sy,  0.0 ni, 52.6 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st
+MiB Mem :   8023.5 total,   6662.2 free,    482.8 used,   1179.3 buff/cache
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.   7540.7 avail Mem
+
+  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+ 3470 root      20   0    2732   1660   1528 R 100.0   0.0   0:01.20 yes
+    2 root      20   0       0      0      0 S   0.0   0.0   0:00.00 kthreadd'''
+flags = [
+  { f = "-b", d = "batch mode: plain text you can pipe or save" },
+  { f = "-n N", d = "stop after N refreshes" },
+  { f = "-u USER", d = "only that user's processes" },
+  { f = "P / M (keys)", d = "inside top: sort by CPU or by memory; q quits" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/top.1.html"
+
+[[command]]
+id = "ps-cpu"
+scenario = "cpu"
+name = "ps aux --sort"
+summary = "One-off snapshot of every process, sorted with the hungriest first. Good for pasting into a ticket."
+task = "takes a snapshot of all processes sorted by CPU use"
+example = "ps aux --sort=-%cpu | head -5"
+answers = ["ps aux --sort=-%cpu", "ps aux --sort -%cpu", "ps -eo pid,comm,%cpu --sort=-%cpu"]
+sample = "sandbox"
+output = '''
+USER       PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root      3470 98.3  0.0   2732  1660 ?        R    21:38   0:01 yes
+root        35  0.0  0.0      0     0 ?        I    21:30   0:00 [kworker/u8:1-events_unbound]'''
+flags = [
+  { f = "aux", d = "all processes, user-oriented columns, including ones without a terminal" },
+  { f = "--sort=-%cpu", d = "sort by CPU, highest first (use -%mem for memory)" },
+  { f = "-eo COLS", d = "every process with only the columns you pick" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/ps.1.html"
+
+[[command]]
+id = "uptime"
+scenario = "cpu"
+name = "uptime"
+summary = "One line: current time, how long the machine has been up, logged-in users and the 1, 5 and 15-minute load averages."
+task = "shows how long the system has been up and the load averages"
+example = "uptime"
+sample = "sandbox"
+output = '''
+ 21:38:30 up 7 min,  0 user,  load average: 0.07, 0.02, 0.00'''
+flags = [
+  { f = "-p", d = "pretty: just 'up 7 minutes'" },
+  { f = "-s", d = "the date and time the system booted" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/uptime.1.html"
+
+[[command]]
+id = "free"
+scenario = "cpu"
+name = "free"
+summary = "Shows total, used and available memory and swap. If 'available' is tiny, the box is swapping, not computing."
+task = "shows how much memory and swap are free"
+example = "free -h"
+answers = ["free -m", "free"]
+sample = "sandbox"
+output = '''
+               total        used        free      shared  buff/cache   available
+Mem:           7.8Gi       482Mi       6.5Gi        16Mi       1.2Gi       7.4Gi
+Swap:             0B          0B          0B'''
+flags = [
+  { f = "-h", d = "human-readable units" },
+  { f = "-s N", d = "repeat every N seconds" },
+  { f = "-w", d = "wide: split buffers and cache into their own columns" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/free.1.html"
+
+[[command]]
+id = "vmstat"
+scenario = "cpu"
+name = "vmstat"
+summary = "Samples CPU, memory, swap and I/O every few seconds. The first line is an average since boot; the rest are live."
+task = "samples CPU, memory and I/O activity every second"
+example = "vmstat 1 3"
+answers = ["vmstat 1", "vmstat 2 5"]
+sample = "sandbox"
+output = '''
+procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu-------
+ r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu
+ 1  0      0 6822128 232868 974792    0    0  1995   947  488    3  2  1 96  0  0  0
+ 1  0      0 6822128 232868 974908    0    0     0     0  319   59 19 32 50  0  0  0
+ 1  0      0 6822348 232868 974908    0    0     0     0  283   51 16 34 50  0  1  0'''
+flags = [
+  { f = "DELAY COUNT", d = "sample every DELAY seconds, COUNT times" },
+  { f = "-w", d = "wide output for big numbers" },
+  { f = "-S M", d = "show memory in MB" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man8/vmstat.8.html"
+
+[[command]]
+id = "kill"
+scenario = "cpu"
+name = "kill"
+summary = "Sends a signal to a process by PID. The default, TERM (15), asks it to exit cleanly."
+task = "sends a signal to one process by its PID"
+example = "kill -15 3496"
+answers = ["kill", "kill -term", "kill -s term", "kill -9"]
+sample = "sandbox"
+output = '''
+$ ps -p 3496
+  PID TTY          TIME CMD'''
+flags = [
+  { f = "-15 / -TERM", d = "polite: let the program clean up (the default)" },
+  { f = "-9 / -KILL", d = "can't be caught or ignored; last resort" },
+  { f = "-l", d = "list signal names" },
+]
+danger = "careful"
+warning = "Check the PID first. -9 gives the process no chance to save its work or release locks."
+docs = "https://man7.org/linux/man-pages/man1/kill.1.html"
+
+[[command]]
+id = "pkill"
+scenario = "cpu"
+name = "pkill"
+summary = "Signals processes by name instead of PID. Prints nothing; exit status 0 means at least one matched."
+task = "kills processes by name instead of PID"
+example = "pkill yes"
+answers = ["pkill -f", "killall"]
+sample = "sandbox"
+output = '''
+$ echo $?
+0'''
+flags = [
+  { f = "-f", d = "match against the full command line, not just the name" },
+  { f = "-u USER", d = "only that user's processes" },
+  { f = "-SIGNAL", d = "send a different signal, e.g. -HUP to reload" },
+]
+danger = "careful"
+warning = "A loose pattern can match more than you meant. Run pgrep -a with the same pattern first to see what will be hit."
+docs = "https://man7.org/linux/man-pages/man1/pgrep.1.html"
+
+[[command]]
+id = "renice"
+scenario = "cpu"
+name = "renice"
+summary = "Lowers (or, as root, raises) the scheduling priority of a running process so it stops hogging the CPU."
+task = "changes the priority of a process that is already running"
+example = "renice -n 10 -p 3501"
+answers = ["renice +10 -p", "renice 10 -p", "renice -n 10"]
+sample = "sandbox"
+output = '''
+3501 (process ID) old priority 0, new priority 10'''
+flags = [
+  { f = "-n N", d = "nice value: 19 is the most polite, -20 the greediest" },
+  { f = "-p PID", d = "target a process (default)" },
+  { f = "-u USER", d = "target every process of a user" },
+]
+danger = "careful"
+warning = "Only root can raise priority (negative values); a greedy process at -20 can starve the rest of the system."
+docs = "https://man7.org/linux/man-pages/man1/renice.1.html"
+
+# ───────────────────────────── Who is logged in? ─────────────────────────────
+
+[[command]]
+id = "who"
+scenario = "who"
+name = "who"
+summary = "Lists users logged in right now, with terminal, login time and where they came from."
+task = "lists the users logged in right now"
+example = "who"
+sample = "man"
+output = '''
+deploy   pts/0        2026-12-18 21:39 (127.0.0.1)
+deploy   pts/1        2026-12-18 21:39 (127.0.0.1)'''
+flags = [
+  { f = "-b", d = "time of last system boot" },
+  { f = "-q", d = "just names and a count" },
+  { f = "-H", d = "print column headings" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/who.1.html"
+
+[[command]]
+id = "w"
+scenario = "who"
+name = "w"
+summary = "Like who, plus what each person is running and how long they've been idle, under an uptime header."
+task = "shows who is logged in and what they are doing"
+example = "w"
+sample = "man"
+output = '''
+ 21:39:42 up 9 min,  2 users,  load average: 0.27, 0.08, 0.02
+USER     TTY      FROM             LOGIN@   IDLE   JCPU   PCPU  WHAT
+deploy   pts/0    127.0.0.1        21:39    5.00s  0.01s  0.01s sleep 20
+deploy   pts/1    127.0.0.1        21:39    5.00s  0.02s  0.01s top -b -d 5'''
+flags = [
+  { f = "-h", d = "no header" },
+  { f = "-s", d = "short format: drop login time and CPU columns" },
+  { f = "USER", d = "show only that user" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/w.1.html"
+
+[[command]]
+id = "last"
+scenario = "who"
+name = "last"
+summary = "Reads the login history (wtmp): who logged in, from where, and for how long."
+task = "shows the history of recent logins"
+example = "last -n 5"
+answers = ["last"]
+sample = "sandbox"
+output = '''
+deploy   pts/1        127.0.0.1        Fri Dec 18 21:39   still logged in
+deploy   pts/0        127.0.0.1        Fri Dec 18 21:39   still logged in
+
+wtmp begins Fri Dec 18 21:39:39 2026'''
+flags = [
+  { f = "-n N", d = "only the last N entries" },
+  { f = "-i", d = "show IP addresses instead of host names" },
+  { f = "reboot", d = "pseudo-user: list reboots" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/last.1.html"
+
+[[command]]
+id = "whoami"
+scenario = "who"
+name = "whoami"
+summary = "Prints the user name you are effectively running as. Useful after sudo or su."
+task = "prints the name of the user you are running as"
+example = "whoami"
+sample = "sandbox"
+output = '''
+root'''
+flags = []
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/whoami.1.html"
+
+[[command]]
+id = "users"
+scenario = "who"
+name = "users"
+summary = "Prints the names of logged-in users on one line, once per session."
+task = "prints logged-in user names on a single line"
+example = "users"
+sample = "man"
+output = '''
+deploy deploy'''
+flags = []
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/users.1.html"
+
+[[command]]
+id = "id"
+scenario = "who"
+name = "id"
+summary = "Shows a user's numeric UID, primary group and every group they belong to."
+task = "shows a user's UID, GID and group memberships"
+example = "id deploy"
+answers = ["id"]
+sample = "sandbox"
+output = '''
+uid=30033(deploy) gid=30033(deploy) groups=30033(deploy),30034(developers)'''
+flags = [
+  { f = "-u", d = "only the UID" },
+  { f = "-n", d = "names instead of numbers (with -u, -g or -G)" },
+  { f = "-G", d = "all group IDs" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/id.1.html"
+
+# ───────────────────────────── Is the service running? ─────────────────────────────
+
+[[command]]
+id = "systemctl-status"
+scenario = "service"
+name = "systemctl status"
+summary = "Shows whether a unit is loaded, enabled and active, its main PID, memory, and its latest log lines."
+task = "shows whether a service is running, plus its recent log lines"
+example = "systemctl status bluetooth"
+answers = ["systemctl status"]
+sample = "man"
+output = '''
+● bluetooth.service - Bluetooth service
+     Loaded: loaded (/usr/lib/systemd/system/bluetooth.service; enabled; preset: enabled)
+     Active: active (running) since Wed 2017-01-04 13:54:04 EST; 1 weeks 0 days ago
+       Docs: man:bluetoothd(8)
+   Main PID: 930 (bluetoothd)
+     Status: "Running"
+      Tasks: 1
+     Memory: 648.0K
+        CPU: 435ms
+     CGroup: /system.slice/bluetooth.service
+             └─930 /usr/lib/bluetooth/bluetoothd'''
+flags = [
+  { f = "-l / --full", d = "don't cut long lines" },
+  { f = "-n N / --lines=N", d = "show N journal lines instead of 10" },
+  { f = "--no-pager", d = "print straight to the terminal" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/systemctl.1.html"
+
+[[command]]
+id = "systemctl-active"
+scenario = "service"
+name = "systemctl is-active"
+summary = "Prints just the unit state and exits 0 if active, which makes it perfect for scripts and health checks."
+task = "prints a one-word state for a service, for use in scripts"
+example = "systemctl is-active nginx"
+answers = ["systemctl is-active", "systemctl is-active --quiet"]
+sample = "man"
+output = '''
+active'''
+flags = [
+  { f = "--quiet", d = "print nothing; rely on the exit code" },
+  { f = "is-enabled", d = "sister command: will it start at boot?" },
+  { f = "is-failed", d = "sister command: is it in the failed state?" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/systemctl.1.html"
+
+[[command]]
+id = "systemctl-failed"
+scenario = "service"
+name = "systemctl --failed"
+summary = "Lists every unit that is in the failed state. The first thing to run after a bad boot."
+task = "lists every unit that has failed"
+example = "systemctl --failed"
+answers = ["systemctl list-units --failed", "systemctl list-units --state=failed"]
+sample = "man"
+output = '''
+  UNIT          LOAD   ACTIVE SUB    DESCRIPTION
+● nginx.service loaded failed failed A high performance web server
+
+1 loaded units listed.'''
+flags = [
+  { f = "--type=service", d = "only service units" },
+  { f = "--state=STATE", d = "filter by any state, e.g. --state=running" },
+  { f = "--all", d = "include inactive units" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/systemctl.1.html"
+
+[[command]]
+id = "systemctl-restart"
+scenario = "service"
+name = "systemctl restart"
+summary = "Stops and starts a unit (or starts it if it wasn't running). Silent when it works."
+task = "stops and starts a service again"
+example = "sudo systemctl restart nginx"
+answers = ["systemctl restart", "systemctl reload-or-restart"]
+sample = "man"
+output = '''
+$ systemctl is-active nginx
+active'''
+flags = [
+  { f = "reload", d = "re-read config without dropping connections, if the service supports it" },
+  { f = "reload-or-restart", d = "reload if possible, otherwise restart" },
+  { f = "try-restart", d = "restart only if it's already running" },
+]
+danger = "careful"
+warning = "A restart drops live connections. Test the config first (nginx -t, sshd -t) or a typo takes the service down."
+docs = "https://man7.org/linux/man-pages/man1/systemctl.1.html"
+
+[[command]]
+id = "systemctl-enable"
+scenario = "service"
+name = "systemctl enable --now"
+summary = "Makes a unit start at boot and, with --now, starts it immediately as well."
+task = "makes a service start at boot and starts it now"
+example = "sudo systemctl enable --now nginx"
+answers = ["systemctl enable --now", "systemctl enable"]
+sample = "man"
+output = '''
+Created symlink /etc/systemd/system/multi-user.target.wants/nginx.service → /usr/lib/systemd/system/nginx.service.'''
+flags = [
+  { f = "--now", d = "also start the unit (disable --now also stops it)" },
+  { f = "disable", d = "stop starting it at boot" },
+  { f = "mask", d = "make it impossible to start at all" },
+]
+danger = "careful"
+warning = "Enabling something exposes it on every boot. Check what ports it listens on."
+docs = "https://man7.org/linux/man-pages/man1/systemctl.1.html"
+
+[[command]]
+id = "pgrep"
+scenario = "service"
+name = "pgrep"
+summary = "Finds process IDs by name. With -a it shows the full command line, so you can tell which copy is which."
+task = "finds the PIDs of processes by name"
+example = "pgrep -a yes"
+answers = ["pgrep", "pgrep -af", "pgrep -l"]
+sample = "sandbox"
+output = '''
+3470 yes'''
+flags = [
+  { f = "-a", d = "show the full command line" },
+  { f = "-f", d = "match the full command line" },
+  { f = "-u USER", d = "only that user's processes" },
+  { f = "-c", d = "just count matches" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/pgrep.1.html"
+
+# ───────────────────────────── Network not working ─────────────────────────────
+
+[[command]]
+id = "ip-addr"
+scenario = "network"
+name = "ip addr"
+summary = "Shows each network interface, whether it's up, and the addresses on it. Step one: do you even have an IP?"
+task = "shows network interfaces and their IP addresses"
+example = "ip -br addr"
+answers = ["ip addr", "ip a", "ip address", "ip -br a", "ip addr show"]
+sample = "sandbox"
+output = '''
+lo               UNKNOWN        127.0.0.1/8
+eth0             UP             192.0.2.2/24'''
+flags = [
+  { f = "-br", d = "brief: one line per interface" },
+  { f = "-4 / -6", d = "only IPv4 or IPv6" },
+  { f = "show dev IFACE", d = "a single interface" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man8/ip-address.8.html"
+
+[[command]]
+id = "ip-route"
+scenario = "network"
+name = "ip route"
+summary = "Shows the routing table. No 'default via' line means no way off the local network."
+task = "shows the routing table and default gateway"
+example = "ip route"
+answers = ["ip r", "ip route show", "ip route get 1.1.1.1"]
+sample = "sandbox"
+output = '''
+default via 192.0.2.1 dev eth0
+192.0.2.0/24 dev eth0 proto kernel scope link src 192.0.2.2'''
+flags = [
+  { f = "get ADDR", d = "which route and source address would be used to reach ADDR" },
+  { f = "-6", d = "IPv6 routes" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man8/ip-route.8.html"
+
+[[command]]
+id = "ping"
+scenario = "network"
+name = "ping"
+summary = "Sends ICMP echo requests and reports round-trip time and packet loss."
+task = "checks whether a host answers and how long replies take"
+example = "ping -c 3 1.1.1.1"
+answers = ["ping", "ping -c 4"]
+sample = "man"
+output = '''
+PING 1.1.1.1 (1.1.1.1) 56(84) bytes of data.
+64 bytes from 1.1.1.1: icmp_seq=1 ttl=57 time=11.8 ms
+64 bytes from 1.1.1.1: icmp_seq=2 ttl=57 time=12.1 ms
+64 bytes from 1.1.1.1: icmp_seq=3 ttl=57 time=11.9 ms
+
+--- 1.1.1.1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2003ms
+rtt min/avg/max/mdev = 11.8/11.9/12.1/0.1 ms'''
+flags = [
+  { f = "-c N", d = "stop after N packets" },
+  { f = "-i SEC", d = "seconds between packets" },
+  { f = "-W SEC", d = "how long to wait for each reply" },
+  { f = "-4 / -6", d = "force IPv4 or IPv6" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man8/ping.8.html"
+
+[[command]]
+id = "tracepath"
+scenario = "network"
+name = "tracepath"
+summary = "Traces the hops to a host and discovers the path MTU, without needing root."
+task = "traces the route packets take to a host"
+example = "tracepath -n 1.1.1.1"
+answers = ["tracepath", "traceroute"]
+sample = "sandbox"
+output = '''
+ 1?: [LOCALHOST]                      pmtu 1400
+ 1:  192.0.2.1                                             0.248ms
+ 1:  192.0.2.1                                             0.080ms'''
+flags = [
+  { f = "-n", d = "numeric: don't look up host names" },
+  { f = "-m N", d = "maximum hops (default 30)" },
+  { f = "-b", d = "print both names and IPs" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man8/tracepath.8.html"
+
+[[command]]
+id = "dig"
+scenario = "network"
+name = "dig"
+summary = "Queries DNS directly and shows the answer, TTL and which server replied. Tells you if 'the internet is down' is really DNS."
+task = "looks up DNS records for a domain"
+example = "dig github.com A"
+answers = ["dig", "dig +short", "dig a", "nslookup", "host"]
+sample = "sandbox"
+output = '''
+; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> github.com A
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 17518
+;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+
+;; QUESTION SECTION:
+;github.com.			IN	A
+
+;; ANSWER SECTION:
+github.com.		30	IN	A	140.82.114.3
+
+;; Query time: 0 msec
+;; WHEN: Fri Dec 18 21:38:44 UTC 2026
+;; MSG SIZE  rcvd: 55'''
+flags = [
+  { f = "+short", d = "just the answer" },
+  { f = "@SERVER", d = "ask a specific resolver, e.g. @1.1.1.1" },
+  { f = "TYPE", d = "record type: A, AAAA, MX, TXT, NS…" },
+  { f = "+trace", d = "follow delegation from the root servers" },
+]
+danger = "safe"
+docs = "https://manpages.debian.org/bookworm/bind9-dnsutils/dig.1.en.html"
+
+[[command]]
+id = "ss"
+scenario = "network"
+name = "ss"
+summary = "Lists sockets. With -tlnp: every TCP port something is listening on, and which process owns it."
+task = "lists listening TCP ports and the processes behind them"
+example = "sudo ss -tlnp"
+answers = ["ss -tulpn", "ss -tulnp", "ss -lntp", "ss -ltnp", "netstat -tlnp"]
+sample = "sandbox"
+output = '''
+State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+LISTEN 0      5            0.0.0.0:8000       0.0.0.0:*    users:(("python3",pid=3547,fd=3))'''
+flags = [
+  { f = "-t / -u", d = "TCP / UDP sockets" },
+  { f = "-l", d = "listening sockets only" },
+  { f = "-n", d = "numeric ports, no service names" },
+  { f = "-p", d = "show the owning process (needs root for other users')" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man8/ss.8.html"
+
+[[command]]
+id = "curl"
+scenario = "network"
+name = "curl -I"
+summary = "Fetches just the HTTP response headers, which proves DNS, TCP, TLS and the web server all work end to end."
+task = "fetches only the HTTP headers of a URL"
+example = "curl -sI https://registry.npmjs.org/"
+answers = ["curl -i", "curl --head", "curl -si"]
+sample = "sandbox"
+output = '''
+HTTP/2 200
+date: Fri, 18 Dec 2026 21:38:44 GMT
+content-type: application/json
+cache-control: public, immutable, max-age=31557600
+server: cloudflare'''
+flags = [
+  { f = "-I", d = "HEAD request: headers only" },
+  { f = "-s", d = "silent: no progress bar" },
+  { f = "-L", d = "follow redirects" },
+  { f = "-v", d = "verbose: shows the connection and TLS handshake" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/curl.1.html"
+
+[[command]]
+id = "lsof-port"
+scenario = "network"
+name = "lsof -i"
+summary = "Shows which process has a port open. Answers 'address already in use'."
+task = "shows which process is using a given port"
+example = "sudo lsof -i :8000"
+answers = ["lsof -i", "lsof -i tcp:8000", "fuser 8000/tcp"]
+sample = "sandbox"
+output = '''
+COMMAND  PID USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
+python3 3547 root    3u  IPv4   9994      0t0  TCP *:8000 (LISTEN)'''
+flags = [
+  { f = "-i :PORT", d = "network files on that port" },
+  { f = "-P", d = "don't convert port numbers to names" },
+  { f = "-n", d = "don't resolve host names" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man8/lsof.8.html"
+
+# ───────────────────────────── Find that file ─────────────────────────────
+
+[[command]]
+id = "find-name"
+scenario = "find"
+name = "find -name"
+summary = "Walks a directory tree and prints paths whose name matches a pattern."
+task = "searches a directory tree for files by name"
+example = "find . -name \"*.css\""
+answers = ["find -name", "find . -iname", "find / -name"]
+sample = "sandbox"
+output = '''
+./projects/site/css/style.css'''
+flags = [
+  { f = "-name PAT", d = "match the file name (quote wildcards!)" },
+  { f = "-iname PAT", d = "same, ignoring case" },
+  { f = "-type d", d = "directories only" },
+  { f = "-maxdepth N", d = "don't go deeper than N levels" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/find.1.html"
+
+[[command]]
+id = "find-mtime"
+scenario = "find"
+name = "find -mtime"
+summary = "Finds files by age, e.g. logs changed in the last day. Great for 'what changed?'"
+task = "finds files modified in the last day"
+example = "find . -type f -mtime -1 -name \"*.log\""
+answers = ["find -mtime -1", "find . -mtime -1", "find . -type f -mtime -1", "find . -mmin -60"]
+sample = "sandbox"
+output = '''
+./logs/app.log'''
+flags = [
+  { f = "-mtime -N", d = "modified less than N days ago (+N: more than)" },
+  { f = "-mmin -N", d = "same, in minutes" },
+  { f = "-newer FILE", d = "modified more recently than FILE" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/find.1.html"
+
+[[command]]
+id = "grep-r"
+scenario = "find"
+name = "grep -rn"
+summary = "Searches inside every file under a folder and prints matching lines with file name and line number."
+task = "searches inside files under a folder for some text"
+example = "grep -rn \"error\" logs/"
+answers = ["grep -r", "grep -rni", "grep -rin", "rg"]
+sample = "sandbox"
+output = '''
+logs/app.log:2:Dec 18 10:04:11 web nginx[812]: error: upstream timed out'''
+flags = [
+  { f = "-r", d = "recurse into folders" },
+  { f = "-n", d = "show line numbers" },
+  { f = "-i", d = "ignore case" },
+  { f = "-l", d = "only list file names that match" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/grep.1.html"
+
+[[command]]
+id = "which"
+scenario = "find"
+name = "which"
+summary = "Shows the full path of the program that runs when you type a command, following your PATH."
+task = "shows which executable runs for a command name"
+example = "which python3 tar"
+answers = ["which", "command -v", "type"]
+sample = "sandbox"
+output = '''
+/usr/local/bin/python3
+/usr/local/bin/tar'''
+flags = [
+  { f = "-a", d = "print every match in PATH, not just the first" },
+]
+danger = "safe"
+docs = "https://manpages.debian.org/bookworm/debianutils/which.1.en.html"
+
+[[command]]
+id = "locate"
+scenario = "find"
+name = "locate"
+summary = "Searches a prebuilt index of file names. Instant, but only as fresh as the last updatedb run."
+task = "finds files by name instantly using a prebuilt index"
+example = "locate -b \"\\sshd_config\""
+answers = ["locate", "plocate", "locate -i"]
+sample = "sandbox"
+output = '''
+/etc/ssh/sshd_config
+/etc/ssh/sshd_config.d
+/usr/share/man/man5/sshd_config.5.gz
+/usr/share/openssh/sshd_config'''
+flags = [
+  { f = "-b", d = "match only the base name (\\ prefix = exact name)" },
+  { f = "-i", d = "ignore case" },
+  { f = "-c", d = "count matches" },
+  { f = "updatedb", d = "run as root to refresh the index" },
+]
+danger = "safe"
+docs = "https://manpages.debian.org/bookworm/plocate/plocate.1.en.html"
+
+[[command]]
+id = "file"
+scenario = "find"
+name = "file"
+summary = "Looks at a file's contents, not its extension, to tell you what it really is."
+task = "identifies what kind of data a file contains"
+example = "file deploy.sh backups/db-dump.sql logs/app.log.1.gz"
+answers = ["file"]
+sample = "sandbox"
+output = '''
+deploy.sh:                POSIX shell script, ASCII text executable
+backups/db-dump.sql:      data
+logs/app.log.1.gz:        gzip compressed data, was "app.log.1", last modified: Fri Dec 18 21:38:16 2026, from Unix, original size modulo 2^32 133'''
+flags = [
+  { f = "-i", d = "print a MIME type instead" },
+  { f = "-z", d = "look inside compressed files" },
+  { f = "-b", d = "brief: no file names" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/file.1.html"
+
+# ───────────────────────────── Permissions denied ─────────────────────────────
+
+[[command]]
+id = "ls-l"
+scenario = "perms"
+name = "ls -l"
+summary = "Long listing: permission bits, owner, group, size and date for each entry."
+task = "lists files with their permissions, owner and group"
+example = "ls -l deploy.sh projects"
+answers = ["ls -l", "ls -la", "ls -al", "ls -lh", "ls -lah", "ll"]
+sample = "sandbox"
+output = '''
+-rw-r--r-- 1 root root   10 Dec 18 21:38 deploy.sh
+
+projects:
+total 4
+drwxr-xr-x 4 root root 4096 Dec 18 21:38 site'''
+flags = [
+  { f = "-l", d = "long format" },
+  { f = "-a", d = "include dotfiles" },
+  { f = "-h", d = "human-readable sizes" },
+  { f = "-d", d = "show a directory itself, not its contents" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/ls.1.html"
+
+[[command]]
+id = "chmod"
+scenario = "perms"
+name = "chmod"
+summary = "Changes permission bits, symbolically (u+x) or in octal (640)."
+task = "changes a file's permission bits"
+example = "chmod +x deploy.sh && ls -l deploy.sh"
+answers = ["chmod +x", "chmod u+x", "chmod 755", "chmod 640"]
+sample = "sandbox"
+output = '''
+-rwxr-xr-x 1 root root 10 Dec 18 21:38 deploy.sh'''
+flags = [
+  { f = "u+x / g-w / o=r", d = "symbolic: who (u g o a), +/-/=, which bits (r w x)" },
+  { f = "755 / 640", d = "octal: owner, group, others; r=4 w=2 x=1" },
+  { f = "-R", d = "recursive" },
+  { f = "-v", d = "report every file processed" },
+]
+danger = "careful"
+warning = "Never 'fix' errors with chmod -R 777. It lets every user rewrite the files, and SSH refuses keys that are too open."
+docs = "https://man7.org/linux/man-pages/man1/chmod.1.html"
+
+[[command]]
+id = "chown"
+scenario = "perms"
+name = "chown"
+summary = "Changes the owner and group of files. Usually the real fix when a service can't write to its folder."
+task = "changes which user and group own a file"
+example = "sudo chown -R deploy:developers projects/site"
+answers = ["chown", "chown -r", "chown user:group"]
+sample = "sandbox"
+output = '''
+$ ls -ld projects/site
+drwxr-xr-x 4 deploy developers 4096 Dec 18 21:38 projects/site'''
+flags = [
+  { f = "USER:GROUP", d = "set both; USER alone or :GROUP alone also work" },
+  { f = "-R", d = "recursive" },
+  { f = "--reference=FILE", d = "copy owner and group from FILE" },
+]
+danger = "careful"
+warning = "A recursive chown on the wrong path (say / or /usr) can break the whole system. Double-check the path before Enter."
+docs = "https://man7.org/linux/man-pages/man1/chown.1.html"
+
+[[command]]
+id = "stat"
+scenario = "perms"
+name = "stat"
+summary = "Full metadata for a file: octal and symbolic mode, owner IDs, inode and every timestamp."
+task = "shows a file's full metadata including its octal mode"
+example = "stat deploy.sh"
+answers = ["stat"]
+sample = "sandbox"
+output = '''
+  File: deploy.sh
+  Size: 10        	Blocks: 8          IO Block: 4096   regular file
+Device: 254,0	Inode: 1237038     Links: 1
+Access: (0755/-rwxr-xr-x)  Uid: (    0/    root)   Gid: (    0/    root)
+Access: 2026-12-18 21:38:51.496456182 +0000
+Modify: 2026-12-18 21:38:16.632454110 +0000
+Change: 2026-12-18 21:38:51.560456186 +0000
+ Birth: 2026-12-18 21:38:16.632454110 +0000'''
+flags = [
+  { f = "-c FORMAT", d = "custom output, e.g. -c '%a %U %n' for mode, owner, name" },
+  { f = "-f", d = "file system status instead of file status" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/stat.1.html"
+
+[[command]]
+id = "sudo"
+scenario = "perms"
+name = "sudo"
+summary = "Runs one command as another user (root by default), if the sudoers policy allows it."
+task = "runs a single command as another user"
+example = "sudo -u deploy whoami"
+answers = ["sudo", "sudo -u"]
+sample = "sandbox"
+output = '''
+deploy'''
+flags = [
+  { f = "-u USER", d = "run as USER instead of root" },
+  { f = "-l", d = "list what you're allowed to run" },
+  { f = "-i", d = "login shell as the target user" },
+  { f = "-k", d = "forget cached credentials" },
+]
+danger = "careful"
+warning = "sudo removes the safety net. Read the command once more, especially anything with rm, dd, chown or chmod."
+docs = "https://manpages.debian.org/bookworm/sudo/sudo.8.en.html"
+
+[[command]]
+id = "umask"
+scenario = "perms"
+name = "umask"
+summary = "Shows or sets the mask that strips bits from new files. 0022 means new files are not group/other writable."
+task = "shows the default permission mask for new files"
+example = "umask; umask -S"
+answers = ["umask", "umask -s"]
+sample = "sandbox"
+output = '''
+0022
+u=rwx,g=rx,o=rx'''
+flags = [
+  { f = "-S", d = "symbolic form" },
+  { f = "027", d = "set a stricter mask for this shell" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/umask.1p.html"
+
+# ───────────────────────────── Read the logs ─────────────────────────────
+
+[[command]]
+id = "journalctl-u"
+scenario = "logs"
+name = "journalctl -u"
+summary = "Shows the journal for one systemd unit, optionally limited to a time window."
+task = "shows the systemd journal for one service"
+example = "journalctl -u nginx --since today"
+answers = ["journalctl -u", "journalctl --unit", "journalctl -u nginx"]
+sample = "man"
+output = '''
+Dec 18 09:12:03 web systemd[1]: Starting nginx.service - A high performance web server...
+Dec 18 09:12:03 web systemd[1]: Started nginx.service - A high performance web server.'''
+flags = [
+  { f = "-u UNIT", d = "only this unit" },
+  { f = "--since / --until", d = "time window: 'today', '1 hour ago', '2026-12-18 09:00'" },
+  { f = "-b", d = "this boot only (-b -1 = previous boot)" },
+  { f = "-e", d = "jump to the end" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/journalctl.1.html"
+
+[[command]]
+id = "journalctl-f"
+scenario = "logs"
+name = "journalctl -f -p err"
+summary = "Follows the journal live, showing only errors and worse."
+task = "follows the journal live, showing only errors"
+example = "journalctl -f -p err"
+answers = ["journalctl -f", "journalctl -p err -f", "journalctl -fp err", "journalctl -p err"]
+sample = "man"
+output = '''
+Dec 18 21:41:07 web nginx[812]: 2026/12/18 21:41:07 [emerg] 812#812: bind() to 0.0.0.0:80 failed (98: Address already in use)'''
+flags = [
+  { f = "-f", d = "follow new entries as they arrive" },
+  { f = "-p PRIORITY", d = "emerg alert crit err warning notice info debug; shows that level and worse" },
+  { f = "-o json", d = "machine-readable output" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/journalctl.1.html"
+
+[[command]]
+id = "tail-f"
+scenario = "logs"
+name = "tail -f"
+summary = "Prints the last lines of a file, then keeps printing new lines as they're written. Ctrl-C to stop."
+task = "watches new lines appear at the end of a log file"
+example = "tail -f -n 3 logs/app.log"
+answers = ["tail -f", "tail -F", "tail -n 50 -f", "tail -fn 100"]
+sample = "sandbox"
+output = '''
+Dec 18 10:01:02 web nginx[812]: started
+Dec 18 10:04:11 web nginx[812]: error: upstream timed out
+Dec 18 10:05:00 web nginx[812]: ok
+Dec 18 10:06:30 web nginx[812]: reload'''
+flags = [
+  { f = "-n N", d = "start with the last N lines" },
+  { f = "-f", d = "follow the file" },
+  { f = "-F", d = "follow by name and retry, so it survives log rotation" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/tail.1.html"
+
+[[command]]
+id = "less"
+scenario = "logs"
+name = "less"
+summary = "A pager for reading big files: scroll, search with /, jump to the end with G. It doesn't load the whole file first."
+task = "pages through a large log file with search"
+example = "less +G /var/log/syslog"
+answers = ["less", "less +g", "less +f"]
+sample = "man"
+output = '''
+Dec 18 21:40:01 web CRON[2231]: (root) CMD (command -v debian-sa1 > /dev/null && debian-sa1 1 1)
+Dec 18 21:41:07 web nginx[812]: bind() to 0.0.0.0:80 failed (98: Address already in use)
+/var/log/syslog lines 4861-4862/4862 (END)'''
+flags = [
+  { f = "+G", d = "open at the end of the file" },
+  { f = "+F", d = "follow mode, like tail -f (Ctrl-C to stop following)" },
+  { f = "/text  n  N", d = "search forward, next, previous" },
+  { f = "-S", d = "chop long lines instead of wrapping" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/less.1.html"
+
+[[command]]
+id = "dmesg"
+scenario = "logs"
+name = "dmesg"
+summary = "Prints the kernel ring buffer: hardware, drivers, disk errors and OOM-killer messages."
+task = "prints messages from the kernel"
+example = "sudo dmesg | tail -3"
+answers = ["dmesg", "dmesg -t", "dmesg --level=err"]
+sample = "sandbox"
+output = '''
+[    0.626247] EXT4-fs (vdc): mounted filesystem 4ffe113c-ef0e-8da2-8101-5f81277519d3 ro without journal. Quota mode: none.
+[    0.627498] EXT4-fs (vdd): mounted filesystem 4ffe113c-ef0e-8da2-8101-5f81277519d3 ro without journal. Quota mode: none.
+[  225.712855] idle-reclaim (354): drop_caches: 1'''
+flags = [
+  { f = "-T", d = "human-readable timestamps" },
+  { f = "-l LEVEL", d = "filter by level, e.g. -l err,warn" },
+  { f = "-w", d = "wait for new messages" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/dmesg.1.html"
+
+[[command]]
+id = "zgrep"
+scenario = "logs"
+name = "zgrep"
+summary = "grep that reads gzip-compressed files too, so rotated logs like app.log.1.gz can be searched without unpacking."
+task = "searches inside compressed rotated log files"
+example = "zgrep \"timed out\" logs/app.log.1.gz"
+answers = ["zgrep", "zcat | grep"]
+sample = "sandbox"
+output = '''
+Dec 18 10:04:11 web nginx[812]: error: upstream timed out'''
+flags = [
+  { f = "-i", d = "ignore case (grep options pass straight through)" },
+  { f = "-c", d = "count matching lines per file" },
+  { f = "-h", d = "don't print file names" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/zgrep.1.html"
+
+# ───────────────────────────── Users and groups ─────────────────────────────
+
+[[command]]
+id = "useradd"
+scenario = "users"
+name = "useradd"
+summary = "Creates a new account. Prints nothing on success, so check with id afterwards."
+task = "creates a new user account with a home folder"
+example = "sudo useradd -m -s /bin/bash -G developers alice"
+answers = ["useradd", "useradd -m", "adduser"]
+sample = "sandbox"
+output = '''
+$ id alice
+uid=30034(alice) gid=30035(alice) groups=30035(alice),30034(developers)'''
+flags = [
+  { f = "-m", d = "create the home folder" },
+  { f = "-s SHELL", d = "login shell, e.g. /bin/bash" },
+  { f = "-G GROUPS", d = "extra groups, comma-separated" },
+  { f = "-c COMMENT", d = "full name or description" },
+]
+danger = "careful"
+warning = "The new account has no password and is locked until you set one with passwd."
+docs = "https://man7.org/linux/man-pages/man8/useradd.8.html"
+
+[[command]]
+id = "usermod"
+scenario = "users"
+name = "usermod -aG"
+summary = "Adds an existing user to a group. The user must log in again for it to take effect."
+task = "adds an existing user to an extra group"
+example = "sudo usermod -aG developers deploy"
+answers = ["usermod -ag", "usermod -a -g", "gpasswd -a"]
+sample = "sandbox"
+output = '''
+$ groups deploy
+deploy : deploy developers'''
+flags = [
+  { f = "-a", d = "append: keep the user's existing groups (only with -G)" },
+  { f = "-G GROUPS", d = "supplementary groups" },
+  { f = "-L / -U", d = "lock / unlock the password" },
+  { f = "-s SHELL", d = "change login shell" },
+]
+danger = "careful"
+warning = "Forget the -a and -G replaces every supplementary group, which can silently remove someone from sudo."
+docs = "https://man7.org/linux/man-pages/man8/usermod.8.html"
+
+[[command]]
+id = "passwd"
+scenario = "users"
+name = "passwd"
+summary = "Sets or changes a password. As root you can set anyone's, lock accounts or check their status."
+task = "sets or changes a user's password"
+example = "sudo passwd deploy"
+answers = ["passwd", "passwd -s"]
+sample = "sandbox"
+output = '''
+New password:
+Retype new password:
+passwd: password updated successfully'''
+flags = [
+  { f = "-S", d = "status: P (usable), L (locked) or NP (none), plus ageing info" },
+  { f = "-l / -u", d = "lock / unlock the account's password" },
+  { f = "-e", d = "expire it: force a change at next login" },
+]
+danger = "careful"
+warning = "Locking or changing the password of the account you're logged in with can lock you out."
+docs = "https://man7.org/linux/man-pages/man1/passwd.1.html"
+
+[[command]]
+id = "groups"
+scenario = "users"
+name = "groups"
+summary = "Prints the groups a user belongs to."
+task = "prints the groups a user belongs to"
+example = "groups alice"
+answers = ["groups", "id -gn"]
+sample = "sandbox"
+output = '''
+alice : alice developers'''
+flags = []
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/groups.1.html"
+
+[[command]]
+id = "getent"
+scenario = "users"
+name = "getent"
+summary = "Looks up entries in system databases (passwd, group, hosts) the same way programs do, including LDAP or other sources."
+task = "looks up a user or group entry in the system databases"
+example = "getent group developers"
+answers = ["getent passwd", "getent group"]
+sample = "sandbox"
+output = '''
+developers:x:30034:alice,deploy'''
+flags = [
+  { f = "passwd NAME", d = "user record: name:x:uid:gid:gecos:home:shell" },
+  { f = "group NAME", d = "group record with its members" },
+  { f = "hosts NAME", d = "resolve a host name like the system does" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/getent.1.html"
+
+[[command]]
+id = "userdel"
+scenario = "users"
+name = "userdel -r"
+summary = "Deletes an account; -r also deletes the home folder and mail spool."
+task = "deletes a user account and its home folder"
+example = "sudo userdel -r alice"
+answers = ["userdel", "deluser"]
+sample = "sandbox"
+output = '''
+userdel: alice mail spool (/var/mail/alice) not found
+$ id alice
+id: 'alice': no such user'''
+flags = [
+  { f = "-r", d = "remove home folder and mail spool too" },
+  { f = "-f", d = "force, even if the user is logged in" },
+]
+danger = "destructive"
+warning = "-r wipes the user's home folder with no undo. Archive it first (tar -czf alice-home.tar.gz /home/alice)."
+docs = "https://man7.org/linux/man-pages/man8/userdel.8.html"
+
+# ───────────────────────────── Packages ─────────────────────────────
+
+[[command]]
+id = "apt-update"
+scenario = "packages"
+name = "apt update"
+summary = "Downloads fresh package lists from your sources. It installs nothing; it just learns what's available."
+task = "refreshes the list of available packages"
+example = "sudo apt update"
+answers = ["apt update", "apt-get update"]
+sample = "sandbox"
+output = '''
+Reading package lists...
+Building dependency tree...
+Reading state information...
+112 packages can be upgraded. Run 'apt list --upgradable' to see them.'''
+flags = [
+  { f = "list --upgradable", d = "what would be upgraded" },
+]
+danger = "safe"
+docs = "https://manpages.debian.org/bookworm/apt/apt.8.en.html"
+
+[[command]]
+id = "apt-upgradable"
+scenario = "packages"
+name = "apt list --upgradable"
+summary = "Lists installed packages that have a newer version waiting, after apt update. Review it, then run sudo apt upgrade."
+task = "lists installed packages that have upgrades waiting"
+example = "apt list --upgradable"
+answers = ["apt list --upgradeable", "apt-get -s upgrade"]
+sample = "sandbox"
+output = '''
+Listing...
+binutils-common/noble-updates,noble-security 2.42-4ubuntu2.12 amd64 [upgradable from: 2.42-4ubuntu2.11]
+binutils/noble-updates,noble-security 2.42-4ubuntu2.12 amd64 [upgradable from: 2.42-4ubuntu2.11]'''
+flags = [
+  { f = "upgrade", d = "then install the upgrades without removing anything (sudo apt upgrade)" },
+  { f = "full-upgrade", d = "upgrade, removing packages if conflicts require it" },
+  { f = "--installed", d = "list installed packages instead" },
+]
+danger = "safe"
+docs = "https://manpages.debian.org/bookworm/apt/apt.8.en.html"
+
+[[command]]
+id = "apt-search"
+scenario = "packages"
+name = "apt search"
+summary = "Searches package names and descriptions. --names-only narrows it right down."
+task = "searches for a package to install"
+example = "apt search --names-only \"^ncdu$\""
+answers = ["apt search", "apt-cache search"]
+sample = "sandbox"
+output = '''
+Sorting...
+Full Text Search...
+ncdu/noble,now 1.19-0.1 amd64 [installed]
+  ncurses disk usage viewer'''
+flags = [
+  { f = "--names-only", d = "match the package name only" },
+  { f = "show PKG", d = "full details of one package" },
+]
+danger = "safe"
+docs = "https://manpages.debian.org/bookworm/apt/apt.8.en.html"
+
+[[command]]
+id = "apt-install"
+scenario = "packages"
+name = "apt install"
+summary = "Downloads and installs a package plus its dependencies."
+task = "installs a package and its dependencies"
+example = "sudo apt install -y tree"
+answers = ["apt install", "apt-get install", "apt install -y"]
+sample = "sandbox"
+output = '''
+Selecting previously unselected package tree.
+Preparing to unpack .../tree_2.1.1-2ubuntu3.24.04.2_amd64.deb ...
+Unpacking tree (2.1.1-2ubuntu3.24.04.2) ...
+Setting up tree (2.1.1-2ubuntu3.24.04.2) ...
+Processing triggers for man-db (2.12.0-4build2) ...'''
+flags = [
+  { f = "-y", d = "don't ask for confirmation" },
+  { f = "--no-install-recommends", d = "skip recommended extras" },
+  { f = "PKG=VERSION", d = "install a specific version" },
+]
+danger = "careful"
+warning = "Installing runs the package's maintainer scripts as root. Install only from sources you trust."
+docs = "https://manpages.debian.org/bookworm/apt/apt.8.en.html"
+
+[[command]]
+id = "apt-remove"
+scenario = "packages"
+name = "apt remove"
+summary = "Uninstalls a package but keeps its config files; purge removes those too."
+task = "uninstalls a package"
+example = "sudo apt remove -y tree"
+answers = ["apt remove", "apt purge", "apt-get remove"]
+sample = "sandbox"
+output = '''
+0 upgraded, 0 newly installed, 1 to remove and 112 not upgraded.
+After this operation, 111 kB disk space will be freed.
+Removing tree (2.1.1-2ubuntu3.24.04.2) ...
+Processing triggers for man-db (2.12.0-4build2) ...'''
+flags = [
+  { f = "purge", d = "also delete system-wide config files" },
+  { f = "autoremove", d = "remove dependencies nothing needs any more" },
+]
+danger = "careful"
+warning = "Read the 'will be REMOVED' list. Removing one library can pull out packages that depend on it."
+docs = "https://manpages.debian.org/bookworm/apt/apt.8.en.html"
+
+[[command]]
+id = "dpkg-l"
+scenario = "packages"
+name = "dpkg -l"
+summary = "Lists installed packages with their version; 'ii' in the first column means installed and OK."
+task = "lists installed packages and their versions"
+example = "dpkg -l htop ncdu"
+answers = ["dpkg -l", "dpkg-query -l", "apt list --installed"]
+sample = "sandbox"
+output = '''
++++-==============-=============-============-=================================
+ii  htop           3.3.0-4build1 amd64        interactive processes viewer
+ii  ncdu           1.19-0.1      amd64        ncurses disk usage viewer'''
+flags = [
+  { f = "-l PATTERN", d = "list matching packages" },
+  { f = "-L PKG", d = "files a package installed" },
+  { f = "-S FILE", d = "which package owns a file" },
+]
+danger = "safe"
+docs = "https://manpages.debian.org/bookworm/dpkg/dpkg-query.1.en.html"
+
+[[command]]
+id = "apt-policy"
+scenario = "packages"
+name = "apt-cache policy"
+summary = "Shows the installed version, the candidate apt would install and which repository each comes from."
+task = "shows the installed and candidate versions of a package"
+example = "apt-cache policy htop"
+answers = ["apt policy", "apt-cache policy"]
+sample = "sandbox"
+output = '''
+htop:
+  Installed: 3.3.0-4build1
+  Candidate: 3.3.0-4build1
+  Version table:'''
+flags = [
+  { f = "policy", d = "no package: show repository priorities" },
+  { f = "madison PKG", d = "every available version, one per line" },
+]
+danger = "safe"
+docs = "https://manpages.debian.org/bookworm/apt/apt-cache.8.en.html"
+
+# ───────────────────────────── Archives and transfer ─────────────────────────────
+
+[[command]]
+id = "tar-create"
+scenario = "archives"
+name = "tar -czvf"
+summary = "Packs a folder into a gzip-compressed tarball, listing each file as it goes."
+task = "packs a folder into a compressed .tar.gz archive"
+example = "tar -czvf site.tar.gz projects/site"
+answers = ["tar czvf", "tar -czf", "tar czf", "tar -cvzf", "tar -zcvf"]
+sample = "sandbox"
+output = '''
+projects/site/
+projects/site/img/
+projects/site/img/hero.jpg
+projects/site/index.html
+projects/site/css/
+projects/site/css/style.css'''
+flags = [
+  { f = "-c", d = "create an archive" },
+  { f = "-z", d = "gzip it (-j bzip2, -J xz)" },
+  { f = "-v", d = "verbose: list files" },
+  { f = "-f FILE", d = "archive file name (must come last in a bundle)" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/tar.1.html"
+
+[[command]]
+id = "tar-list"
+scenario = "archives"
+name = "tar -tzvf"
+summary = "Lists what's inside a tarball, with modes, owners and sizes, without extracting anything."
+task = "lists the contents of a .tar.gz without extracting it"
+example = "tar -tzvf site.tar.gz"
+answers = ["tar tzvf", "tar -tzf", "tar tf", "tar -tf", "tar -tvf"]
+sample = "sandbox"
+output = '''
+drwxr-xr-x deploy/developers 0 2026-12-18 21:38 projects/site/
+drwxr-xr-x deploy/developers 0 2026-12-18 21:38 projects/site/img/
+-rw-r--r-- deploy/developers 3145728 2026-12-18 21:38 projects/site/img/hero.jpg
+-rw-r--r-- deploy/developers      12 2026-12-18 21:38 projects/site/index.html
+drwxr-xr-x deploy/developers       0 2026-12-18 21:38 projects/site/css/
+-rw-r--r-- deploy/developers       7 2026-12-18 21:38 projects/site/css/style.css'''
+flags = [
+  { f = "-t", d = "list contents" },
+  { f = "-z", d = "the archive is gzipped (GNU tar can also auto-detect when reading)" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/tar.1.html"
+
+[[command]]
+id = "tar-extract"
+scenario = "archives"
+name = "tar -xzvf"
+summary = "Unpacks a tarball, here into another folder with -C."
+task = "extracts a .tar.gz archive into a folder"
+example = "tar -xzvf site.tar.gz -C restore"
+answers = ["tar xzvf", "tar -xzf", "tar xzf", "tar -xf", "tar xf", "tar -xvf", "tar -zxvf"]
+sample = "sandbox"
+output = '''
+projects/site/
+projects/site/img/
+projects/site/img/hero.jpg
+projects/site/index.html
+projects/site/css/
+projects/site/css/style.css'''
+flags = [
+  { f = "-x", d = "extract" },
+  { f = "-C DIR", d = "change to DIR first" },
+  { f = "--strip-components=N", d = "drop the first N path parts" },
+]
+danger = "careful"
+warning = "Extraction silently overwrites existing files with the same names. List it with -t first, or extract into an empty folder."
+docs = "https://man7.org/linux/man-pages/man1/tar.1.html"
+
+[[command]]
+id = "zip"
+scenario = "archives"
+name = "zip -r"
+summary = "Creates a .zip archive, the format Windows and macOS open natively."
+task = "creates a .zip archive of a folder"
+example = "zip -r site.zip projects/site"
+answers = ["zip -r", "zip"]
+sample = "sandbox"
+output = '''
+  adding: projects/site/ (stored 0%)
+  adding: projects/site/img/ (stored 0%)
+  adding: projects/site/img/hero.jpg (deflated 0%)
+  adding: projects/site/index.html (stored 0%)
+  adding: projects/site/css/ (stored 0%)
+  adding: projects/site/css/style.css (stored 0%)'''
+flags = [
+  { f = "-r", d = "recurse into folders" },
+  { f = "-9", d = "best compression" },
+  { f = "-e", d = "encrypt (prompts for a password)" },
+]
+danger = "safe"
+docs = "https://manpages.debian.org/bookworm/zip/zip.1.en.html"
+
+[[command]]
+id = "unzip"
+scenario = "archives"
+name = "unzip"
+summary = "Extracts or, with -l, lists a .zip archive."
+task = "lists or extracts a .zip archive"
+example = "unzip -l site.zip"
+answers = ["unzip", "unzip -l", "unzip -d"]
+sample = "sandbox"
+output = '''
+Archive:  site.zip
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+        0  2026-12-18 21:38   projects/site/
+  3145728  2026-12-18 21:38   projects/site/img/hero.jpg
+       12  2026-12-18 21:38   projects/site/index.html
+        7  2026-12-18 21:38   projects/site/css/style.css
+---------                     -------
+  3145747                     6 files'''
+flags = [
+  { f = "-l", d = "list contents" },
+  { f = "-d DIR", d = "extract into DIR" },
+  { f = "-o / -n", d = "overwrite / never overwrite without asking" },
+]
+danger = "safe"
+docs = "https://manpages.debian.org/bookworm/unzip/unzip.1.en.html"
+
+[[command]]
+id = "gzip"
+scenario = "archives"
+name = "gzip"
+summary = "Compresses a single file in place, replacing it with file.gz. gunzip reverses it."
+task = "compresses a single file, replacing it with a .gz"
+example = "gzip -v big.log"
+answers = ["gzip", "gzip -k", "gunzip"]
+sample = "sandbox"
+output = '''
+big.log:	 36.1% -- replaced with big.log.gz'''
+flags = [
+  { f = "-k", d = "keep the original file" },
+  { f = "-d", d = "decompress (same as gunzip)" },
+  { f = "-9", d = "best compression" },
+  { f = "-v", d = "show the compression ratio" },
+]
+danger = "careful"
+warning = "The original file is replaced. Use -k if something still has it open or you need to keep it."
+docs = "https://man7.org/linux/man-pages/man1/gzip.1.html"
+
+[[command]]
+id = "rsync"
+scenario = "archives"
+name = "rsync -avh"
+summary = "Syncs folders locally or over SSH, copying only what changed. -n does a dry run first."
+task = "mirrors a folder, copying only what changed"
+example = "rsync -avh --delete projects/site/ /srv/mirror/"
+answers = ["rsync -av", "rsync -avz", "rsync -avh", "rsync -a", "rsync -avhn --delete", "rsync -avh --delete"]
+sample = "sandbox"
+output = '''
+sending incremental file list
+created directory /srv/mirror
+./
+index.html
+css/
+css/style.css
+img/
+img/hero.jpg
+
+sent 3.15M bytes  received 135 bytes  6.29M bytes/sec
+total size is 3.15M  speedup is 1.00'''
+flags = [
+  { f = "-a", d = "archive: recurse and keep permissions, times, links" },
+  { f = "-n", d = "dry run: show what would happen" },
+  { f = "--delete", d = "delete files at the destination that aren't in the source" },
+  { f = "-e ssh", d = "go over SSH: rsync -av dir/ user@host:dir/" },
+]
+danger = "destructive"
+warning = "--delete removes anything at the destination that isn't in the source, and a trailing slash changes what 'source' means. Run with -n first."
+docs = "https://man7.org/linux/man-pages/man1/rsync.1.html"
+
+[[command]]
+id = "scp"
+scenario = "archives"
+name = "scp"
+summary = "Copies files to or from another machine over SSH. Silent when it works (no progress bar without a terminal)."
+task = "copies a file to another machine over SSH"
+example = "scp site.tar.gz deploy@server:/home/deploy/"
+answers = ["scp", "scp -r"]
+sample = "sandbox"
+output = '''
+$ echo $?
+0'''
+flags = [
+  { f = "-r", d = "copy folders recursively" },
+  { f = "-P PORT", d = "SSH port (capital P, unlike ssh)" },
+  { f = "-i KEY", d = "identity file" },
+]
+danger = "careful"
+warning = "scp overwrites a file with the same name at the destination without asking."
+docs = "https://man7.org/linux/man-pages/man1/scp.1.html"
+
+# ───────────────────────────── SSH ─────────────────────────────
+
+[[command]]
+id = "ssh"
+scenario = "ssh"
+name = "ssh"
+summary = "Logs in to a remote machine, or runs one command there and returns."
+task = "runs a command on a remote machine over an encrypted connection"
+example = "ssh deploy@server \"hostname; uptime\""
+answers = ["ssh", "ssh -i", "ssh -p"]
+sample = "sandbox"
+output = '''
+vm
+ 21:39:27 up 8 min,  0 user,  load average: 0.14, 0.05, 0.01'''
+flags = [
+  { f = "-p PORT", d = "connect to a non-standard port" },
+  { f = "-i KEY", d = "use this private key" },
+  { f = "-J HOST", d = "jump through a bastion host" },
+  { f = "-v", d = "verbose: debug failed logins" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/ssh.1.html"
+
+[[command]]
+id = "ssh-keygen"
+scenario = "ssh"
+name = "ssh-keygen"
+summary = "Generates a new key pair. Ed25519 keys are short, fast and widely supported."
+task = "generates a new SSH key pair"
+example = "ssh-keygen -t ed25519 -C \"sujan@laptop\""
+answers = ["ssh-keygen", "ssh-keygen -t ed25519", "ssh-keygen -t rsa -b 4096"]
+sample = "sandbox"
+output = '''
+Generating public/private ed25519 key pair.
+Your identification has been saved in ./id_ed25519
+Your public key has been saved in ./id_ed25519.pub
+The key fingerprint is:
+SHA256:ozM7bAMMwX3twYWVsxSinfO/EL4aMIAKKnTIynpxVdg sujan@laptop
+The key's randomart image is:
++--[ED25519 256]--+
+| . .   =o++o     |
+|. +.. o+Eo+      |
+|.+.o..o.+o o     |
+|*.o  o  .o.      |
+|=..o. o S o      |
+|o  oo  + o o     |
+|. .  o+ . o .    |
+| .    =+ . o .   |
+|     ..o... .    |
++----[SHA256]-----+'''
+flags = [
+  { f = "-t TYPE", d = "key type: ed25519, rsa, ecdsa" },
+  { f = "-C COMMENT", d = "label stored in the public key" },
+  { f = "-f FILE", d = "where to save it" },
+  { f = "-lf FILE", d = "print a key's fingerprint" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/ssh-keygen.1.html"
+
+[[command]]
+id = "ssh-copy-id"
+scenario = "ssh"
+name = "ssh-copy-id"
+summary = "Appends your public key to the server's authorized_keys (with the right permissions), using your password one last time."
+task = "installs your public key on a server for password-less login"
+example = "ssh-copy-id -i ~/.ssh/id_ed25519.pub deploy@server"
+answers = ["ssh-copy-id", "ssh-copy-id -i"]
+sample = "sandbox"
+output = '''
+/usr/bin/ssh-copy-id: INFO: Source of key(s) to be installed: "./id_ed25519.pub"
+/usr/bin/ssh-copy-id: INFO: attempting to log in with the new key(s), to filter out any that are already installed
+/usr/bin/ssh-copy-id: INFO: 1 key(s) remain to be installed -- if you are prompted now it is to install the new keys
+
+Number of key(s) added: 1
+
+Now try logging into the machine, with:   "ssh 'deploy@localhost'"
+and check to make sure that only the key(s) you wanted were added.'''
+flags = [
+  { f = "-i FILE", d = "which public key to install" },
+  { f = "-p PORT", d = "SSH port" },
+  { f = "-n", d = "dry run: show which keys would be installed" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/ssh-copy-id.1.html"
+
+[[command]]
+id = "ssh-tunnel"
+scenario = "ssh"
+name = "ssh -L"
+summary = "Forwards a local port through SSH to a port on the far side, e.g. a database or admin panel that only listens on localhost."
+task = "forwards a local port to a remote service through SSH"
+example = "ssh -f -N -L 9000:localhost:8000 deploy@server"
+answers = ["ssh -l", "ssh -nl", "ssh -n -l", "ssh -fnl"]
+sample = "sandbox"
+output = '''
+$ curl -sI http://localhost:9000/ | head -2
+HTTP/1.0 200 OK
+Server: SimpleHTTP/0.6 Python/3.13.18'''
+flags = [
+  { f = "-L LPORT:HOST:RPORT", d = "local port → HOST:RPORT as seen from the server" },
+  { f = "-R", d = "the reverse: expose a local port on the server" },
+  { f = "-N", d = "no remote command, just forward" },
+  { f = "-f", d = "go to the background after logging in" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/ssh.1.html"
+
+[[command]]
+id = "ssh-add"
+scenario = "ssh"
+name = "ssh-add"
+summary = "Loads a private key into the SSH agent so you type its passphrase once per session."
+task = "loads a private key into the SSH agent"
+example = "ssh-add ~/.ssh/id_ed25519 && ssh-add -l"
+answers = ["ssh-add", "ssh-add -l"]
+sample = "sandbox"
+output = '''
+Identity added: ./id_ed25519 (sujan@laptop)
+256 SHA256:ozM7bAMMwX3twYWVsxSinfO/EL4aMIAKKnTIynpxVdg sujan@laptop (ED25519)'''
+flags = [
+  { f = "-l", d = "list fingerprints of loaded keys" },
+  { f = "-D", d = "remove all keys from the agent" },
+  { f = "-t SECS", d = "forget the key after SECS" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man1/ssh-add.1.html"
+
+[[command]]
+id = "sshd-t"
+scenario = "ssh"
+name = "sshd -t"
+summary = "Test mode: checks the sshd config and host keys and exits. No output and exit 0 means it's safe to restart."
+task = "checks the SSH server config for errors before a restart"
+example = "sudo sshd -t; echo exit=$?"
+answers = ["sshd -t", "sshd -t -f", "sshd -T"]
+sample = "sandbox"
+output = '''
+exit=0'''
+flags = [
+  { f = "-t", d = "test the config and keys, then exit" },
+  { f = "-T", d = "extended test: print the effective config" },
+  { f = "-f FILE", d = "test a different config file" },
+]
+danger = "safe"
+docs = "https://man7.org/linux/man-pages/man8/sshd.8.html"

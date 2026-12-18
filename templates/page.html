@@ -1,0 +1,454 @@
+<!doctype html>
+<!-- {{GENERATED_NOTE}} -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linux Command Trainer · {{N_COMMANDS}} commands for real-world problems</title>
+<meta name="description" content="An interactive Linux command trainer: {{N_COMMANDS}} commands in {{N_SCENARIOS}} real-world scenarios, an animated CRT terminal, progress tracking, a quiz and a printable cheat sheet.">
+<meta name="theme-color" content="#040805">
+<meta property="og:title" content="Linux Command Trainer">
+<meta property="og:description" content="{{N_COMMANDS}} commands grouped by the problem you're solving, with real sample output, a quiz and a cheat sheet.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sujanchhetri.github.io/linux-command-trainer/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23040805'/%3E%3Ctext x='10' y='42' font-family='monospace' font-size='30' fill='%237dffa8'%3E%3E_%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#030604; --bg2:#07100a; --panel:#0a150e; --panel2:#0d1c12; --line:#173322; --line2:#21492f;
+  --ph:#7dffa8; --ph2:#3ddc84; --phdim:#4f9d6a; --text:#c9f5d6; --mute:#7fa58b;
+  --amber:#ffbf3c; --red:#ff6262; --cyan:#6fe7ff;
+  --glow:0 0 6px rgba(125,255,168,.55),0 0 18px rgba(61,220,132,.25);
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --crt:"VT323","IBM Plex Mono",ui-monospace,monospace;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 var(--mono);overflow-x:hidden;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:90;
+  background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0 2px,rgba(0,0,0,.22) 2px 3px);mix-blend-mode:multiply}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:91;
+  background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}
+a{color:var(--ph)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+code,pre,kbd{font-family:var(--mono)}
+.wrap{width:min(1240px,100%);margin:0 auto;padding:0 16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ph);color:#000;padding:6px 10px;z-index:100}
+.skip:focus{left:8px}
+
+/* scroll progress */
+.scrollbar{position:fixed;left:0;top:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(var(--p,0));background:linear-gradient(90deg,var(--ph2),var(--ph),var(--cyan));box-shadow:var(--glow);z-index:95}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:50;background:rgba(3,6,4,.82);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px;min-height:58px}
+.logo{font:26px/1 var(--crt);color:var(--ph);text-decoration:none;text-shadow:var(--glow);white-space:nowrap}
+.logo span{color:var(--mute)}
+.tabs{display:flex;gap:4px;margin-left:auto}
+.tab{white-space:nowrap;font:inherit;font-size:13px;background:transparent;color:var(--mute);border:1px solid transparent;border-radius:999px;padding:6px 12px;cursor:pointer;transition:color .2s,border-color .2s,background .2s}
+.tab:hover{color:var(--ph)}
+.tab[aria-selected="true"]{color:#021006;background:var(--ph);box-shadow:var(--glow)}
+.overall{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute)}
+.overall svg{width:34px;height:34px;transform:rotate(-90deg)}
+.overall .o-bg{fill:none;stroke:var(--line2);stroke-width:4}
+.overall .o-fg{fill:none;stroke:var(--ph);stroke-width:4;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:calc(100 - var(--pct,0));transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 0 4px rgba(125,255,168,.6))}
+@media (max-width:640px){.overall b{display:none}.logo{font-size:22px}.logo span{display:none}.tab{padding:5px 8px;font-size:12px}.tab .long{display:none}.top .wrap{gap:8px}.overall svg{width:28px;height:28px}}
+
+/* hero */
+.hero{position:relative;padding:54px 0 40px;overflow:hidden}
+.hero .wrap{display:grid;gap:28px;grid-template-columns:1fr}
+@media (min-width:980px){.hero .wrap{grid-template-columns:1.15fr .85fr;align-items:center}}
+.kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--phdim);margin:0 0 6px}
+h1{font:clamp(54px,11vw,118px)/.86 var(--crt);margin:0;color:var(--ph);text-shadow:var(--glow);letter-spacing:.01em}
+h1 .l2{display:block;color:transparent;-webkit-text-stroke:1px var(--ph2);text-shadow:none}
+h1 .cur{display:inline-block;width:.45em;height:.8em;background:var(--ph);vertical-align:-.05em;margin-left:.08em;box-shadow:var(--glow);animation:blink 1.05s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.lede{max-width:56ch;color:var(--text);font-size:16px;margin:18px 0 22px}
+.cta{display:flex;flex-wrap:wrap;gap:10px}
+.btn{font:inherit;font-size:13px;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);color:var(--ph);cursor:pointer;text-decoration:none;transition:transform .15s,box-shadow .2s,background .2s,border-color .2s}
+.btn:hover{border-color:var(--ph2);box-shadow:var(--glow);transform:translateY(-1px)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--ph);color:#021006;border-color:var(--ph);font-weight:600}
+.btn.ghost{background:transparent}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:26px;max-width:560px}
+@media (min-width:560px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.stat{border:1px solid var(--line);background:linear-gradient(180deg,var(--panel),transparent);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font:40px/1 var(--crt);color:var(--ph);text-shadow:var(--glow)}
+.stat span{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+.bootlog{border:1px solid var(--line);border-radius:var(--r);background:radial-gradient(120% 100% at 30% 0%,#0b1d12,#040a06);padding:16px 16px 12px;font:19px/1.25 var(--crt);color:var(--ph2);min-height:300px;box-shadow:inset 0 0 40px rgba(0,0,0,.7),0 20px 60px rgba(0,0,0,.4);position:relative;overflow:hidden}
+.bootlog p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;opacity:0;transform:translateX(-6px);transition:opacity .25s,transform .25s}
+.bootlog p.on{opacity:1;transform:none}
+.bootlog .ok{color:var(--ph);text-shadow:var(--glow)}
+.bootlog .wn{color:var(--amber)}
+.bootlog::after{content:"";position:absolute;left:0;right:0;height:80px;top:-80px;background:linear-gradient(180deg,transparent,rgba(125,255,168,.07),transparent);animation:sweep 6s linear infinite}
+@keyframes sweep{to{top:110%}}
+.hero-grid{position:absolute;inset:0;z-index:-1;opacity:.5;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(ellipse at 30% 30%,#000 10%,transparent 70%);transform:translateY(calc(var(--sy,0) * .25px))}
+
+/* views */
+.view[hidden],[hidden]{display:none!important}
+.view{scroll-margin-top:66px}
+#crt{scroll-margin-top:68px}
+.sec-h{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px;margin:0 0 16px}
+h2{font:clamp(34px,6vw,52px)/1 var(--crt);color:var(--ph);margin:0;text-shadow:var(--glow)}
+.sec-h p{margin:0;color:var(--mute);max-width:60ch}
+
+/* scenario cards */
+.scards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:26px}
+.scard{position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);background:linear-gradient(160deg,var(--panel),var(--bg2));text-decoration:none;color:var(--text);overflow:hidden;transition:transform .2s,border-color .2s,box-shadow .2s}
+.scard::before{content:"";position:absolute;inset:0;background:radial-gradient(200px circle at var(--mx,50%) var(--my,50%),rgba(125,255,168,.12),transparent 60%);opacity:0;transition:opacity .25s}
+.scard:hover{transform:translateY(-2px);border-color:var(--line2);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.scard:hover::before{opacity:1}
+.scard.complete{border-color:var(--ph2);box-shadow:inset 0 0 0 1px rgba(125,255,168,.2),var(--glow)}
+.ring{position:relative;flex:none;width:48px;height:48px}
+.ring svg{width:48px;height:48px;transform:rotate(-90deg)}
+.r-bg{fill:none;stroke:var(--line2);stroke-width:3.5}
+.r-fg{fill:none;stroke:var(--ph);stroke-width:3.5;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:calc(100 - var(--pct,0));transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 0 3px rgba(125,255,168,.7))}
+.glyph{position:absolute;inset:0;display:grid;place-items:center;font-size:18px;color:var(--ph)}
+.st{display:flex;flex-direction:column;min-width:0}
+.st b{font-weight:600;font-size:14px;line-height:1.3}
+.st small{color:var(--mute);font-size:12px}
+.sn{margin-left:auto;font:22px/1 var(--crt);color:var(--line2);align-self:flex-start}
+
+/* toolbar */
+.toolbar{position:relative;z-index:30;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;margin-bottom:12px;background:linear-gradient(180deg,rgba(3,6,4,.95) 70%,rgba(3,6,4,0))}
+.search{flex:1 1 260px;display:flex;align-items:center;gap:8px;border:1px solid var(--line2);border-radius:10px;background:var(--panel);padding:0 12px;min-width:0}
+.search span{color:var(--ph)}
+.search input{flex:1;min-width:0;background:transparent;border:0;color:var(--ph);font:inherit;padding:9px 0;outline:none}
+.search input::placeholder{color:var(--phdim)}
+.chip{font:inherit;font-size:12px;padding:6px 11px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--mute);cursor:pointer;transition:all .2s}
+.chip[aria-pressed="true"]{color:#021006;background:var(--ph);border-color:var(--ph)}
+.chip.c-careful[aria-pressed="true"]{background:var(--amber);border-color:var(--amber)}
+.chip.c-destructive[aria-pressed="true"]{background:var(--red);border-color:var(--red)}
+.count{font-size:12px;color:var(--mute);margin-left:auto}
+
+@media (min-width:760px){.toolbar{position:sticky;top:58px}}
+@media (max-width:759px){.toolbar .count{width:100%;margin:0}}
+/* workbench */
+.bench{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:start}
+@media (min-width:1080px){.bench{grid-template-columns:minmax(0,1fr) 440px}.term-col{position:sticky;top:124px;order:2}}
+
+/* terminal */
+.crt{position:relative;border-radius:22px;padding:14px;background:linear-gradient(160deg,#1a1f1b,#0a0d0b);border:1px solid #262d28;box-shadow:0 30px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05)}
+.crt-bar{display:flex;align-items:center;gap:7px;padding:0 4px 10px;font-size:12px;color:#6c7a70}
+.crt-bar i{width:10px;height:10px;border-radius:50%;background:#2c3530}
+.crt-bar i:nth-child(1){background:#ff6262aa}.crt-bar i:nth-child(2){background:#ffbf3caa}.crt-bar i:nth-child(3){background:#3ddc84aa}
+.crt-bar .t{margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.screen{position:relative;height:min(52vh,430px);min-height:240px;border-radius:14px;overflow:hidden;background:radial-gradient(130% 110% at 50% 40%,#0d2416 0%,#04100a 60%,#020604 100%);box-shadow:inset 0 0 50px rgba(0,0,0,.85),inset 0 0 4px rgba(125,255,168,.3)}
+.screen::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;background:repeating-linear-gradient(to bottom,rgba(125,255,168,.035) 0 1px,transparent 1px 3px)}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.5));animation:flick 4s infinite}
+@keyframes flick{0%,100%{opacity:1}48%{opacity:.94}50%{opacity:1}73%{opacity:.97}}
+.tout{position:absolute;inset:0;overflow:auto;padding:14px 14px 18px;font:13px/1.45 var(--mono);color:var(--ph);text-shadow:0 0 5px rgba(125,255,168,.45);white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.tout .pr{color:var(--cyan)}
+.tout .cm{color:#eaffef}
+.tout .sys{color:var(--phdim)}
+.tout .dg{color:var(--amber)}
+.tout .bad{color:var(--red)}
+.tcur{display:inline-block;width:.6em;height:1.1em;vertical-align:-.2em;background:var(--ph);box-shadow:var(--glow);animation:blink 1s steps(1) infinite}
+.tctl{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tctl .btn{font-size:12px;padding:6px 10px}
+.tnote{font-size:11px;color:var(--mute);margin:8px 2px 0;min-height:1.4em}
+
+/* command sections */
+.scn{margin:0 0 34px;scroll-margin-top:130px}
+.scn-h{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-top:1px dashed var(--line2)}
+.scn-g{font-size:28px;color:var(--ph);text-shadow:var(--glow);width:40px;text-align:center}
+.scn-h h3{font:34px/1 var(--crt);margin:0;color:var(--ph)}
+.scn-h p{margin:4px 0 0;color:var(--mute);font-size:13px}
+.scn-h .kicker{margin:0}
+.scn-prog{margin-left:auto;font:24px/1 var(--crt);color:var(--phdim);white-space:nowrap}
+.cmd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
+.cmd{position:relative;display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid var(--line);border-radius:var(--r);background:linear-gradient(175deg,var(--panel),rgba(10,21,14,.4));scroll-margin-top:140px;transition:border-color .25s,box-shadow .25s,transform .25s}
+.cmd:hover{border-color:var(--line2);transform:translateY(-2px)}
+.cmd.learned{border-color:rgba(125,255,168,.45)}
+.cmd.learned::after{content:"✓";position:absolute;top:-9px;right:12px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--ph);color:#021006;font-size:12px;font-weight:700;box-shadow:var(--glow)}
+.cmd.active{border-color:var(--ph);box-shadow:var(--glow)}
+.cmd.flash{animation:flash 1.4s ease}
+@keyframes flash{0%,40%{box-shadow:0 0 0 3px var(--amber)}100%{box-shadow:none}}
+.cmd header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cmd-name{font-weight:600;color:var(--ph);font-size:15px}
+.badge{font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--mute);white-space:nowrap}
+.b-careful{color:var(--amber);border-color:rgba(255,191,60,.5)}
+.b-destructive{color:#160000;background:var(--red);border-color:var(--red)}
+.sum{margin:0;font-size:13px;color:var(--text)}
+.ex{margin:0;padding:8px 10px;border-radius:8px;background:#020703;border:1px solid var(--line);color:#eaffef;font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ps{color:var(--cyan)}
+.warn{margin:0;font-size:12px;padding:7px 10px;border-radius:8px;border-left:3px solid var(--amber);background:rgba(255,191,60,.07);color:#ffe2a6}
+.warn.w-destructive{border-color:var(--red);background:rgba(255,98,98,.08);color:#ffc9c9}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.acts .btn{padding:6px 10px;font-size:12px}
+.learn .tick{width:12px;height:12px;border:1.5px solid currentColor;border-radius:3px;display:inline-grid;place-items:center;font-size:9px}
+.learn[aria-pressed="true"]{background:rgba(125,255,168,.14);border-color:var(--ph)}
+.learn[aria-pressed="true"] .tick{background:var(--ph);border-color:var(--ph)}
+.learn[aria-pressed="true"] .tick::after{content:"✓";color:#021006;font-weight:700}
+details{border-top:1px dashed var(--line);padding-top:6px}
+summary{cursor:pointer;font-size:12px;color:var(--phdim);list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸ ";display:inline-block;transition:transform .2s}
+details[open] summary::before{transform:rotate(90deg)}
+.flags{margin:8px 0;display:grid;gap:4px}
+.flags div{display:grid;grid-template-columns:minmax(0,auto) 1fr;gap:10px;font-size:12px}
+.flags dt code{color:var(--ph);white-space:nowrap}
+.flags dd{margin:0;color:var(--mute)}
+@media (max-width:420px){.flags div{grid-template-columns:1fr;gap:0}.flags dt code{white-space:normal}}
+.noflags{font-size:12px;color:var(--mute)}
+.out{margin:6px 0;padding:8px 10px;max-height:240px;overflow:auto;border-radius:8px;background:#020703;color:var(--ph2);font-size:11.5px;line-height:1.4;white-space:pre;border:1px solid var(--line)}
+.src{font-size:11px;color:var(--mute);margin:4px 0 0}
+.s-sandbox::before{content:"● ";color:var(--ph)}
+.s-man::before{content:"◌ ";color:var(--amber)}
+.empty{padding:30px;text-align:center;color:var(--mute);border:1px dashed var(--line2);border-radius:var(--r)}
+.cmd.hide,.scn.hide{display:none}
+
+/* quiz */
+.quiz{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:980px){.quiz{grid-template-columns:minmax(0,1fr) 300px}}
+.qcard{border:1px solid var(--line2);border-radius:20px;padding:20px;background:radial-gradient(120% 120% at 20% 0%,#0d2015,#050c07);box-shadow:inset 0 0 60px rgba(0,0,0,.6)}
+.qmodes{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.qmodes select{font:inherit;font-size:12px;background:var(--panel);color:var(--ph);border:1px solid var(--line2);border-radius:999px;padding:6px 10px;max-width:100%}
+.qnum{font-size:12px;color:var(--mute);margin:0}
+.qtext{font:clamp(28px,5vw,40px)/1.05 var(--crt);color:var(--ph);margin:6px 0 18px;text-shadow:var(--glow)}
+.qopts{display:grid;gap:8px}
+@media (min-width:640px){.qopts{grid-template-columns:1fr 1fr}}
+.qopt{font:inherit;font-size:13px;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:#eaffef;cursor:pointer;display:flex;gap:10px;align-items:flex-start;transition:all .18s;overflow-wrap:anywhere}
+.qopt kbd{flex:none;font-size:11px;color:var(--mute);border:1px solid var(--line2);border-radius:5px;padding:0 5px}
+.qopt:hover:not(:disabled){border-color:var(--ph);transform:translateX(3px)}
+.qopt.right{border-color:var(--ph);background:rgba(125,255,168,.15)}
+.qopt.wrong{border-color:var(--red);background:rgba(255,98,98,.12);animation:shake .4s}
+.qopt:disabled{cursor:default}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.qtype{display:flex;gap:8px;align-items:center;border:1px solid var(--line2);border-radius:12px;background:#020703;padding:4px 4px 4px 12px}
+.qtype span{color:var(--cyan)}
+.qtype input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#eaffef;font:inherit;padding:10px 0}
+.qfb{min-height:52px;margin:14px 0 0;font-size:13px}
+.qfb.ok{color:var(--ph)}
+.qfb.no{color:#ffc9c9}
+.qfb.close{color:var(--amber)}
+.qfb code{color:#eaffef;background:#020703;padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+.qnext{margin-top:6px}
+.qside{display:grid;gap:10px;align-content:start;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (min-width:980px){.qside{grid-template-columns:1fr}}
+.qstat{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--panel);text-align:center}
+.qstat b{display:block;font:44px/1 var(--crt);color:var(--ph);text-shadow:var(--glow)}
+.qstat span{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+.qstat.hot b{color:var(--amber);text-shadow:0 0 10px rgba(255,191,60,.6)}
+.qstat.bump{animation:bump .5s}
+@keyframes bump{40%{transform:scale(1.12)}}
+.qhelp{grid-column:1/-1;font-size:12px;color:var(--mute);border:1px dashed var(--line2);border-radius:14px;padding:12px;margin:0}
+
+/* cheat sheet */
+.cs{columns:1;column-gap:16px}
+@media (min-width:760px){.cs{columns:2}}
+@media (min-width:1150px){.cs{columns:3}}
+.cs-block{break-inside:avoid;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 14px;background:var(--panel)}
+.cs-block h3{font:26px/1 var(--crt);margin:0 0 6px;color:var(--ph)}
+.cs-block table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+.cs-block td{padding:4px 0;border-top:1px dashed var(--line);vertical-align:top;overflow-wrap:anywhere}
+.cs-block td:first-child{width:52%;padding-right:8px}
+.cs-block td:first-child code{color:#eaffef}
+.cs-block td:last-child{color:var(--mute)}
+.cs-w{color:var(--red);font-weight:500;font-size:10px}
+.cs-c{color:var(--amber);font-weight:500;font-size:10px}
+
+/* sources */
+.sources{margin:50px 0 0;padding:26px 0;border-top:1px solid var(--line)}
+.sources h2{font-size:38px}
+.sources p{color:var(--mute);font-size:13px;max-width:80ch}
+.srclist{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:4px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));font-size:12px}
+.srclist li{overflow-wrap:anywhere}
+.srclist span{color:var(--mute)}
+
+footer{margin-top:40px;padding:26px 0 40px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+footer img{height:20px;vertical-align:middle}
+
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,40px);opacity:0;background:var(--ph);color:#021006;padding:8px 14px;border-radius:10px;font-size:13px;z-index:99;transition:all .3s;box-shadow:var(--glow);pointer-events:none}
+.toast.show{transform:translate(-50%,0);opacity:1}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:98}
+
+/* motion */
+.reveal{opacity:0;transform:translateY(16px);transition:opacity .6s cubic-bezier(.2,.8,.2,1),transform .6s cubic-bezier(.2,.8,.2,1);transition-delay:calc(min(var(--i,0),8) * 45ms)}
+.reveal.in{opacity:1;transform:none}
+.no-js .reveal{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .reveal{opacity:1;transform:none}
+  .hero-grid{transform:none}
+}
+
+/* print: the cheat sheet only */
+@media print{
+  @page{margin:12mm}
+  body{background:#fff;color:#000;font-size:10pt}
+  body::before,body::after,.scrollbar,.top,.hero,#learn,#quiz,.sources,footer,.toast,#confetti,.cs-actions,.skip{display:none!important}
+  #sheet{display:block!important}
+  #sheet .sec-h p{color:#333}
+  h2{color:#000;text-shadow:none;font-family:var(--mono);font-size:18pt}
+  .cs{columns:2;column-gap:6mm}
+  .cs-block{background:#fff;border:0;border-top:1.5pt solid #000;border-radius:0;padding:1mm 0 2mm;margin:0 0 3mm;break-inside:auto}
+  .cs-block h3{color:#000;font-family:var(--mono);font-size:10.5pt;margin:0 0 1mm;break-after:avoid}
+  .cs-block table{font-size:7.5pt}
+  .cs-block td{padding:.6mm 0}
+  .cs-block tr{break-inside:avoid}
+  #sheet .sec-h{margin:0 0 3mm}
+  #sheet .kicker{display:none}
+  .cs-block td{border-color:#bbb;color:#000!important}
+  .cs-block td:first-child code{color:#000;font-weight:600}
+  .cs-w,.cs-c{color:#000}
+  .print-foot{display:block!important;margin-top:6mm;font-size:8pt;color:#444}
+}
+.print-foot{display:none}
+</style>
+</head>
+<body class="no-js">
+<a class="skip" href="#main">Skip to content</a>
+<div class="scrollbar" aria-hidden="true"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#top">&gt;_ lct<span>@najus:~$</span></a>
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button class="tab" role="tab" id="tab-learn" aria-controls="learn" aria-selected="true" data-view="learn">Learn</button>
+      <button class="tab" role="tab" id="tab-quiz" aria-controls="quiz" aria-selected="false" data-view="quiz">Quiz</button>
+      <button class="tab" role="tab" id="tab-sheet" aria-controls="sheet" aria-selected="false" data-view="sheet"><span class="long">Cheat </span>sheet</button>
+    </nav>
+    <div class="overall" title="Commands marked learned">
+      <svg viewBox="0 0 36 36" aria-hidden="true"><circle class="o-bg" cx="18" cy="18" r="15"/><circle class="o-fg" cx="18" cy="18" r="15" pathLength="100"/></svg>
+      <span><b>learned </b><span id="ov-n">0</span>/{{N_COMMANDS}}</span>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero" id="top">
+  <div class="hero-grid" aria-hidden="true"></div>
+  <div class="wrap">
+    <div>
+      <p class="kicker reveal">Interactive trainer · {{N_SCENARIOS}} real-world scenarios</p>
+      <h1 class="reveal" style="--i:1">Linux command<span class="l2">trainer<span class="cur" aria-hidden="true"></span></span></h1>
+      <p class="lede reveal" style="--i:2">Learn the shell the way you'll actually use it: by problem. The disk is full, something is eating CPU, the service won't start, SSH says no. Each command comes with a sample of what it prints, the flags worth knowing, and a warning when it can bite.</p>
+      <div class="cta reveal" style="--i:3">
+        <a class="btn primary" href="#scenarios" data-goto="learn">▶ Start learning</a>
+        <button class="btn" type="button" data-view="quiz">? Take the quiz</button>
+        <button class="btn ghost" type="button" data-view="sheet">⎙ Cheat sheet</button>
+      </div>
+      <div class="stats">
+        <div class="stat reveal" style="--i:4"><b data-count="{{N_COMMANDS}}">{{N_COMMANDS}}</b><span>commands</span></div>
+        <div class="stat reveal" style="--i:5"><b data-count="{{N_SCENARIOS}}">{{N_SCENARIOS}}</b><span>scenarios</span></div>
+        <div class="stat reveal" style="--i:6"><b data-count="{{N_SANDBOX}}">{{N_SANDBOX}}</b><span>real outputs</span></div>
+        <div class="stat reveal" style="--i:7"><b data-count="{{N_DANGER}}">{{N_DANGER}}</b><span>need care</span></div>
+      </div>
+    </div>
+    <div class="bootlog reveal" style="--i:3" aria-hidden="true" id="bootlog"></div>
+  </div>
+</section>
+
+<div class="wrap">
+<!-- LEARN -->
+<section class="view" id="learn" role="tabpanel" aria-labelledby="tab-learn">
+  <div class="sec-h" id="scenarios">
+    <div><p class="kicker">Pick a problem</p><h2>Scenarios</h2></div>
+    <p>Tap a scenario to jump to it. Rings fill as you mark commands learned. Progress is saved in this browser.</p>
+  </div>
+  <div class="scards">{{SCENARIO_CARDS}}</div>
+
+  <div class="toolbar" role="search">
+    <label class="search"><span aria-hidden="true">$ grep</span><span class="sr">Search commands</span><input id="q" type="search" placeholder="disk, port, -R, tar…" autocomplete="off" spellcheck="false"></label>
+    <button class="chip" type="button" data-danger="all" aria-pressed="true">all</button>
+    <button class="chip" type="button" data-danger="safe" aria-pressed="false">safe</button>
+    <button class="chip c-careful" type="button" data-danger="careful" aria-pressed="false">careful</button>
+    <button class="chip c-destructive" type="button" data-danger="destructive" aria-pressed="false">destructive</button>
+    <button class="chip" type="button" id="hide-learned" aria-pressed="false">hide learned</button>
+    <span class="count" id="count" aria-live="polite">{{N_COMMANDS}} commands</span>
+  </div>
+
+  <div class="bench">
+    <aside class="term-col" aria-label="Terminal">
+      <div class="crt" id="crt">
+        <div class="crt-bar"><i></i><i></i><i></i><span class="t" id="term-title">sujan@trainer: ~</span></div>
+        <div class="screen"><div class="tout" id="tout" role="log" aria-live="off" tabindex="0"></div></div>
+        <div class="tctl">
+          <button class="btn" type="button" id="t-replay">↻ Replay</button>
+          <button class="btn" type="button" id="t-skip">⏭ Skip typing</button>
+          <button class="btn" type="button" id="t-random">⚄ Random</button>
+          <button class="btn ghost" type="button" id="t-clear">clear</button>
+        </div>
+        <p class="tnote" id="tnote">Press ▶ Run on any command to watch it here.</p>
+      </div>
+    </aside>
+    <div class="cmds" id="cmds">
+      {{SECTIONS}}
+      <p class="empty" id="empty" hidden>No command matches. Try a shorter word, or clear the filters.</p>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section class="view" id="quiz" role="tabpanel" aria-labelledby="tab-quiz" hidden>
+  <div class="sec-h">
+    <div><p class="kicker">Test yourself</p><h2>Quiz</h2></div>
+    <p>Pick from four options, or type the command from memory. Typed answers are matched loosely: flag order, bundling (<code>-s -h</code> = <code>-sh</code>), <code>sudo</code>, quotes and file names don't matter.</p>
+  </div>
+  <div class="quiz">
+    <div class="qcard">
+      <div class="qmodes">
+        <button class="chip" type="button" data-qmode="choice" aria-pressed="true">multiple choice</button>
+        <button class="chip" type="button" data-qmode="type" aria-pressed="false">type the command</button>
+        <label class="sr" for="qscope">Scenario</label>
+        <select id="qscope"><option value="all">All scenarios</option>{{SCENARIO_OPTIONS}}</select>
+      </div>
+      <p class="qnum" id="qnum">Question 1</p>
+      <p class="qtext" id="qtext" aria-live="polite">Loading…</p>
+      <div class="qopts" id="qopts"></div>
+      <form class="qtype" id="qform" hidden autocomplete="off">
+        <span aria-hidden="true">$</span><label class="sr" for="qin">Your command</label>
+        <input id="qin" spellcheck="false" autocapitalize="off" placeholder="type the command…">
+        <button class="btn primary" type="submit">Enter</button>
+      </form>
+      <p class="qfb" id="qfb" aria-live="polite"></p>
+      <button class="btn qnext" type="button" id="qnext">Next question →</button>
+    </div>
+    <div class="qside">
+      <div class="qstat" id="qs-streak"><b>0</b><span>streak</span></div>
+      <div class="qstat" id="qs-best"><b>0</b><span>best streak</span></div>
+      <div class="qstat" id="qs-score"><b>0/0</b><span>this session</span></div>
+      <p class="qhelp">Keys: <kbd>1</kbd>–<kbd>4</kbd> to answer, <kbd>N</kbd> or <kbd>Enter</kbd> for the next question. Your best streak is saved in this browser. Answering right also runs the command in the Learn terminal.</p>
+    </div>
+  </div>
+</section>
+
+<!-- CHEAT SHEET -->
+<section class="view" id="sheet" role="tabpanel" aria-labelledby="tab-sheet" hidden>
+  <div class="sec-h">
+    <div><p class="kicker">One page, every scenario</p><h2>Cheat sheet</h2></div>
+    <p class="cs-actions"><button class="btn primary" type="button" id="print">⎙ Print / save as PDF</button></p>
+  </div>
+  <div class="cs">{{CHEATSHEET}}</div>
+  <p class="print-foot">Linux Command Trainer · sujanchhetri.github.io/linux-command-trainer · Built by Sujan Chhetri · Najus Digital</p>
+</section>
+
+<section class="sources" id="sources">
+  <h2>Sources &amp; method</h2>
+  <p>{{N_SANDBOX}} of the {{N_COMMANDS}} sample outputs are real: each example was run in an Ubuntu 24.04 sandbox on 18 December 2026 and its output copied in, with lines about the sandbox itself trimmed and long paths shortened. The other {{N_MAN}} commands can't run there (no systemd, no outbound ping, no login records for <code>who</code>), so their samples follow the format shown in the command's man page; the <code>systemctl status</code> sample is the man page's own example. Command descriptions and flags come from the man pages installed in that sandbox. Each command links to its man page on man7.org or manpages.debian.org ({{N_SOURCES}} pages):</p>
+  <ul class="srclist">{{SOURCES}}</ul>
+</section>
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Built by Sujan Chhetri · <a href="https://najusdigital.com" target="_blank" rel="noopener">Najus Digital</a></span>
+    <a href="{{REPO}}" target="_blank" rel="noopener">Source on GitHub ↗</a>
+    <img src="https://hits.sh/sujanchhetri.github.io/linux-command-trainer.svg" alt="Visitor count" loading="lazy" width="90" height="20">
+  </div>
+</footer>
+<div class="toast" role="status"></div>
+
+<script type="application/json" id="lct-data">{{DATA}}</script>
+<script type="module" src="assets/js/main.js"></script>
+</body>
+</html>
